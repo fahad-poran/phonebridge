@@ -1,0 +1,17 @@
+# build output
+build/
+dist/
+*.spec
+*.ico
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# never commit runtime data (lives in %LOCALAPPDATA%\PhoneBridge anyway)
+*.log
+config.json
+*.pem
+*.crt
+*.key
+clips/

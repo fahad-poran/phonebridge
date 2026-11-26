@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PhoneBridge</title>
+<style>
+  :root { --bg:#f3f5f4; --card:#fff; --text:#13201f; --muted:#66746f; --accent:#0f766e; --ink:#fff; --line:#dfe5e2; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0b1110; --card:#151d1c; --text:#e7efed; --muted:#8fa19c; --accent:#2dd4bf; --ink:#042f2b; --line:#26322f; } }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 -apple-system, sans-serif; padding:16px; }
+  .wrap { max-width:520px; margin:0 auto; }
+  h1 { font-size:24px; margin:8px 0 2px; }
+  .checking { display:flex; align-items:center; gap:10px; color:var(--muted); margin:10px 0; }
+  .spin { width:16px; height:16px; border:2px solid var(--line); border-top-color:var(--accent); border-radius:50%; animation:s 0.8s linear infinite; }
+  @keyframes s { to { transform:rotate(360deg); } }
+  .step { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin:12px 0; }
+  .n { display:inline-grid; place-items:center; width:26px; height:26px; border-radius:50%; background:var(--accent); color:var(--ink); font-weight:700; font-size:14px; margin-right:6px; }
+  .btn { display:block; text-align:center; background:var(--accent); color:var(--ink); text-decoration:none; font-weight:600; padding:13px; border-radius:12px; margin-top:10px; }
+  .muted { color:var(--muted); font-size:14px; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Connect to {{PC_NAME}}</h1>
+  <div id="checking" class="checking"><div class="spin"></div><span id="check-text">Checking this iPhone…</span></div>
+
+  <div id="steps" class="hidden">
+    <p class="muted">One-time setup (about 1 minute). This lets Safari use the microphone safely with your PC.</p>
+    <div class="step">
+      <span class="n">1</span><b>Download the certificate</b>
+      <a class="btn" href="/cert">Download certificate</a>
+      <p class="muted">Tap <b>Allow</b>, then <b>Close</b>.</p>
+    </div>
+    <div class="step">
+      <span class="n">2</span><b>Install it</b>
+      <p class="muted">Open <b>Settings</b> → tap <b>Profile Downloaded</b> (top of the list) → <b>Install</b>.</p>
+    </div>
+    <div class="step">
+      <span class="n">3</span><b>Turn it on</b>
+      <p class="muted">Settings → General → About → <b>Certificate Trust Settings</b> → switch on <b>PhoneBridge Local CA</b>.</p>
+    </div>
+    <div class="step">
+      <span class="n">4</span><b>Come back here</b>
+      <p class="muted">This page opens PhoneBridge automatically once it's done. Then tap Share → <b>Add to Home Screen</b>.</p>
+    </div>
+  </div>
+
+  <div id="bad" class="step hidden">
+    <b>This QR code is out of date.</b>
+    <p class="muted">Scan the QR code shown in the PhoneBridge window on your PC again.</p>
+  </div>
+</div>
+<script>
+  // every secure address of the PC: its fixed .local name first, then its IPs
+  const CANDIDATES = {{CANDIDATES}}, HOSTS = {{HOSTS}};
+  const $ = (id) => document.getElementById(id);
+
+  function ping(appUrl) {
+    // succeeds only if the PC is reachable there AND this iPhone trusts its certificate
+    const u = new URL(appUrl);
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 3000);
+    return fetch(`${u.origin}/ping?t=${Date.now()}`, { mode: "no-cors", cache: "no-store", signal: ctl.signal })
+      .then(() => appUrl).finally(() => clearTimeout(timer));
+  }
+
+  if (!CANDIDATES.length) {
+    $("checking").classList.add("hidden");
+    $("bad").classList.remove("hidden");
+  } else {
+    let first = true;
+    async function check() {
+      // try all addresses at once, but prefer the .local name if it answers
+      const results = await Promise.allSettled(CANDIDATES.map(ping));
+      const ok = results.find((r) => r.status === "fulfilled");
+      if (ok) {
+        $("check-text").textContent = "Opening PhoneBridge…";
+        $("checking").classList.remove("hidden");
+        $("steps").classList.add("hidden");
+        location.replace(ok.value + "&hosts=" + encodeURIComponent(HOSTS.join(",")));
+        return;
+      }
+      if (first) {
+        first = false;
+        $("checking").classList.add("hidden");
+        $("steps").classList.remove("hidden");
+      }
+      setTimeout(check, 2000);
+    }
+    check();
+  }
+</script>
+</body>
+</html>

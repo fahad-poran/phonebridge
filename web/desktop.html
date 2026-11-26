@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PhoneBridge</title>
+<link rel="stylesheet" href="/static/desktop.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img src="/icon.png" alt=""> PhoneBridge</div>
+  <div class="chips">
+    <span id="chip-phone" class="chip">iPhone: …</span>
+    <span id="chip-mic" class="chip">Mic: …</span>
+  </div>
+  <div id="conn-lost" class="lost hidden">Reconnecting to engine…</div>
+</header>
+
+<div class="layout">
+  <!-- ===================== LEFT ===================== -->
+  <aside>
+    <!-- iPhone -->
+    <section class="card">
+      <h2>iPhone</h2>
+      <div id="phones"></div>
+
+      <div id="pair" class="pair">
+        <img id="qr" alt="Pairing QR code">
+        <div class="pair-text">
+          <b>Scan with your iPhone camera</b>
+          <p class="muted">Phone and PC must be on the same network.</p>
+          <label class="net">Network
+            <select id="qr-host"></select>
+          </label>
+          <details>
+            <summary>First time on this iPhone?</summary>
+            <ol class="steps">
+              <li>Scan the code, tap <b>Download certificate</b>, then <b>Allow</b>.</li>
+              <li>iPhone <b>Settings</b> → <b>Profile Downloaded</b> → <b>Install</b>.</li>
+              <li>Settings → General → About → <b>Certificate Trust Settings</b> → turn on <b>PhoneBridge</b>.</li>
+              <li>Go back to Safari — PhoneBridge opens by itself.</li>
+              <li>Tap Share → <b>Add to Home Screen</b>. Next time just tap that icon.</li>
+            </ol>
+          </details>
+        </div>
+      </div>
+      <button id="show-qr" class="link hidden">+ Connect another device</button>
+    </section>
+
+    <!-- Mic -->
+    <section class="card">
+      <h2>Microphone</h2>
+      <button id="mic-toggle" class="mic-toggle">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        <span id="mic-label">Turn mic on</span>
+      </button>
+      <div id="mic-status" class="mic-status muted">Mic is off</div>
+      <div class="meter"><div id="meter"></div></div>
+      <label class="gain">Volume
+        <input id="gain" type="range" min="0.5" max="4" step="0.1">
+        <span id="gain-val">1.0×</span>
+      </label>
+
+      <div id="cable-missing" class="warn hidden">
+        <b>One more thing: virtual mic not installed</b>
+        <p>Windows needs the free <b>VB-Cable</b> driver so apps can hear your iPhone. Install it, restart the PC, then click “Check again”.</p>
+        <div class="row">
+          <button id="get-cable" class="primary">Download VB-Cable</button>
+          <button id="recheck" class="ghost">Check again</button>
+        </div>
+      </div>
+      <p id="cable-ok" class="hint hidden">In Zoom / Teams / Discord choose microphone <b>CABLE Output</b>.</p>
+    </section>
+  </aside>
+
+  <!-- ===================== RIGHT ===================== -->
+  <main class="card tabs-card">
+    <nav class="tabs">
+      <button data-tab="clips" class="active">Clipboard <span id="clip-count" class="count"></span></button>
+      <button data-tab="logs">Logs</button>
+      <button data-tab="settings">Settings</button>
+    </nav>
+
+    <!-- Clipboard -->
+    <div id="tab-clips" class="panel active">
+      <div class="toolbar">
+        <label class="switch"><input type="checkbox" id="sync"><span></span> Send my PC copies to iPhone automatically</label>
+        <button id="clear-clips" class="ghost small">Clear (keep pinned)</button>
+      </div>
+      <div id="clips" class="clips"></div>
+      <div id="clips-empty" class="empty hidden">
+        <b>No clips yet</b>
+        <p>Copy something (Ctrl+C) or take a screenshot (Win+Shift+S). Your last 10 clips are kept here.</p>
+      </div>
+    </div>
+
+    <!-- Logs -->
+    <div id="tab-logs" class="panel">
+      <div class="toolbar">
+        <select id="log-filter">
+          <option value="all">Everything</option>
+          <option value="warn">Problems only</option>
+        </select>
+        <div class="row">
+          <button id="clear-logs" class="ghost small">Clear</button>
+          <button id="open-log" class="ghost small">Open log file</button>
+        </div>
+      </div>
+      <div id="logs" class="logs"></div>
+    </div>
+
+    <!-- Settings -->
+    <div id="tab-settings" class="panel">
+      <div class="settings">
+        <label class="switch"><input type="checkbox" id="autostart"><span></span> Start PhoneBridge when Windows starts</label>
+        <label class="switch"><input type="checkbox" id="startmin"><span></span> When it starts with Windows, stay in the tray</label>
+        <p class="muted small">Closing the window keeps PhoneBridge running in the tray (bottom-right, near the clock). Use the tray icon → Quit to stop it.</p>
+        <hr>
+        <dl class="info">
+          <dt>This PC</dt><dd id="info-pc">–</dd>
+          <dt>Address</dt><dd id="info-ip">–</dd>
+        </dl>
+        <div class="row left">
+          <button id="open-data" class="ghost small">Open data folder</button>
+          <button id="forget" class="danger small">Reset pairing</button>
+        </div>
+        <p class="muted small">Reset pairing disconnects all phones; they'll need to scan the new QR code.</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="toast" class="toast"></div>
+<script src="/static/desktop.js"></script>
+</body>
+</html>

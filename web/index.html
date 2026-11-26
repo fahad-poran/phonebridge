@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PhoneBridge">
+<meta name="theme-color" content="#0f3d3a">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="manifest" href="/static/manifest.json">
+<link rel="stylesheet" href="/static/style.css">
+<title>PhoneBridge</title>
+</head>
+<body>
+<header>
+  <div class="brand">PhoneBridge</div>
+  <div id="conn" class="pill">connecting…</div>
+</header>
+
+<!-- shown when not paired / disconnected by the PC -->
+<div id="notice" class="card notice hidden">
+  <h2 id="notice-title"></h2>
+  <p id="notice-text"></p>
+  <button id="notice-btn" class="primary hidden">Reconnect</button>
+</div>
+
+<main id="app">
+  <!-- microphone (controlled from the PC) -->
+  <button id="mic-ask" class="mic-ask hidden">
+    <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+    <span><b>Turn on microphone</b><small>Your PC wants to use this iPhone as its mic</small></span>
+  </button>
+  <div id="mic-live" class="mic-live hidden">
+    <span class="dot"></span>
+    <span class="grow"><b id="mic-live-title">PC is listening</b><span class="meter"><span id="meter"></span></span></span>
+    <button id="mic-stop" class="stop">Stop</button>
+  </div>
+  <div id="mic-idle" class="mic-idle hidden">🎙 Mic ready · your PC turns it on and off <button id="mic-release" class="link">Release</button></div>
+
+  <!-- send to PC -->
+  <div class="card send">
+    <textarea id="send-text" rows="2" placeholder="Text to send to the PC…"></textarea>
+    <div class="row">
+      <button id="paste-send" class="ghost">Paste &amp; send</button>
+      <button id="send-btn" class="primary">Send to PC</button>
+    </div>
+  </div>
+
+  <div id="feed"></div>
+  <p id="empty" class="muted center">Copy something on your PC and it shows up here.</p>
+</main>
+
+<div id="toast" class="toast"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
