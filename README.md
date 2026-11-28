@@ -44,7 +44,7 @@ For the mic, install the free [VB-Audio Virtual Cable](https://vb-audio.com/Cabl
 
 > Clone and build **outside** OneDrive or Dropbox folders. Sync tools lock files while PyInstaller is working.
 
-**On the iPhone (same Wi-Fi):**
+**On the iPhone (same network: the same Wi-Fi, or office Wi-Fi while the PC is on a LAN cable):**
 1. Open PhoneBridge on the PC and scan its QR code with the iPhone Camera.
 2. First time only, install the certificate: tap **Download certificate**, then go to Settings → **Profile Downloaded** → Install, then Settings → General → About → **Certificate Trust Settings** → turn on *PhoneBridge Local CA*.
 3. Tap Share → **Add to Home Screen**. After that, opening the icon is all you need to do.
@@ -285,7 +285,24 @@ stateDiagram-v2
 | **Offline page** | the service worker caches the page so the icon still opens (and can search) even when the old IP is dead. Network first, so updates appear straight away. | [web/sw.js](web/sw.js) |
 | **Network watcher** | every 8 s the PC compares its interfaces; on a change it reissues the cert, re-announces mDNS, refreshes the window and tells phones | `Bridge.net_watch()` |
 | **Live refresh** | everything (phones, mic, level meter at about 10 Hz, clips, logs) is *pushed* over WebSockets, so nothing needs a manual reload | `push_desktops()` / `push_phones()` |
+| **QR uses the routed IP** | the QR code carries the PC's main IP (the one on Windows' default route), not the `.local` name, so a phone on another subnet can open it | `Bridge.ip`, `netinfo.primary_ip()` |
 | **Network picker** | if automatic still picks a network the phone can't reach, choose one under the QR code | Desktop → iPhone card |
+
+**PC on a LAN cable, iPhone on Wi-Fi (same office/home network):** this works too. Offices often give
+wired PCs one address range (e.g. `192.168.1.x`) and Wi-Fi another (e.g. `192.168.2.x`), joined by the router.
+mDNS `.local` names don't cross that router, so the QR code uses the PC's **main routed IP address**
+(found by asking Windows which local address it would use to reach the internet; no packet is sent).
+The iPhone reaches it through the router, and after pairing it still remembers every address.
+
+```mermaid
+flowchart LR
+    PH["iPhone on office Wi-Fi<br/>192.168.2.x"] --> RT["Office router<br/>joins both ranges"]
+    RT --> PC["PC on LAN cable<br/>192.168.1.x<br/>QR = this IP"]
+    PH -. ".local name does not cross the router" .-> PC
+```
+If it still fails: `ping` the iPhone's IP from the PC. No reply means the Wi-Fi is a separate network (guest Wi-Fi, a
+second router, client isolation): use the USB cable. Reply but no page means the PC firewall or antivirus is
+blocking ports 8780/8781 on that network.
 
 **USB-C / Lightning cable:** the iPhone can't be a USB microphone for Windows, but with **Personal Hotspot** on and the cable plugged in, Windows gets a `172.20.10.x` network over USB. PhoneBridge labels it *iPhone USB cable / hotspot* and prefers it. It's steadier and has less delay than Wi-Fi.
 
@@ -382,7 +399,7 @@ Requirements: Windows 10/11 x64, Python 3.12+, the Edge WebView2 runtime (built 
 - **The iPhone page must stay open with the screen on** while you use the mic. iOS pauses Safari audio in the background or when the phone is locked. A wake lock helps, but a native iOS app would be needed for true background audio.
 - **One tap per session** to allow the mic, and one tap (*Paste & send*) to send from the phone. iOS doesn't allow silent access.
 - **Phone → PC is text only.** Images go PC → phone.
-- **Same network required:** the same Wi-Fi/LAN, or a USB tether through Personal Hotspot. Guest or "client isolation" Wi-Fi and some company networks block device-to-device traffic or mDNS.
+- **Same network required:** the same Wi-Fi, a wired PC and Wi-Fi phone on one routed office/home network, or a USB tether through Personal Hotspot. Guest or "client isolation" Wi-Fi and some company networks block device-to-device traffic or mDNS.
 - **Delay is about 80–250 ms.** That's fine for calls but not for music recording. One phone at a time is the mic source.
 - **Windows only**, and it depends on a third-party driver (VB-Cable) for the mic.
 - **First-time setup needs a trusted root certificate** on the iPhone (see below).

@@ -44,7 +44,7 @@ def load_config() -> dict:
     DATA.mkdir(parents=True, exist_ok=True)
     p = DATA / "config.json"
     try:
-        cfg = json.loads(p.read_text())
+        cfg = json.loads(p.read_text(encoding="utf-8-sig"))  # tolerate a BOM from Notepad/PowerShell
     except Exception:
         cfg = {}
     cfg.setdefault("token", secrets.token_urlsafe(12))
@@ -145,16 +145,24 @@ class Bridge:
 
     @property
     def ip(self) -> str:
-        """Address for the QR code: the one picked in the window, else the .local name."""
+        """Address for the QR code: the one picked in the window, else the PC's main
+        (default-route) IP. Not the .local name: iPhones on another subnet of the same
+        network (office Wi-Fi vs wired LAN) can't resolve it. Once paired, the phone
+        remembers every host (.local first) and fails over between them."""
         pref = self.cfg.get("qr_host", "auto")
         if pref != "auto" and pref in self.ips:
             return pref
-        return self.mdns_host
+        main = netinfo.primary_ip()
+        if main in self.ips:
+            return main
+        return self.ips[0] if self.ips else self.mdns_host
 
     @property
     def hosts(self) -> list[str]:
         """Every way the iPhone can reach this PC, best first."""
-        return [self.mdns_host] + self.ips
+        main = netinfo.primary_ip()
+        ips = sorted(self.ips, key=lambda i: i != main)  # main (routed) IP first
+        return [self.mdns_host] + ips
 
     def app_url_for(self, host: str) -> str:
         return f"https://{host}:{self.cfg['https_port']}/?k={self.token}"

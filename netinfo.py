@@ -48,6 +48,24 @@ def addresses() -> list[dict]:
     return out
 
 
+def primary_ip() -> str | None:
+    """The address Windows uses for its default route (internet / office router).
+
+    A phone on another subnet of the same office network (e.g. Wi-Fi 192.168.2.x vs
+    wired 192.168.1.x) can reach the PC only through the router, i.e. via this
+    address, and it can't resolve .local names across subnets. Nothing is sent.
+    """
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("8.8.8.8", 53))
+        ip = s.getsockname()[0]
+        return None if ip.startswith(("0.", "127.")) else ip
+    except OSError:
+        return None
+    finally:
+        s.close()
+
+
 def mdns_name(pc_name: str) -> str:
     slug = re.sub(r"[^a-z0-9-]+", "-", pc_name.lower()).strip("-") or "pc"
     return f"phonebridge-{slug}.local"

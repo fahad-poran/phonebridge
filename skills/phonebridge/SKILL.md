@@ -67,7 +67,17 @@ Launch it: `Start-Process "$env:USERPROFILE\Apps\PhoneBridge\PhoneBridge.exe"`
   (Public too only if their office network is marked Public). Do not change firewall settings yourself without asking.
 
 ## 5. iPhone side (tell the user exactly this)
-The iPhone must be on the same Wi-Fi as the PC, **or** connected by USB cable with Personal Hotspot on (step 7).
+The iPhone and PC must be on the **same network**. Any of these works:
+- PC on Wi-Fi, iPhone on the same Wi-Fi.
+- **PC on a wired LAN cable, iPhone on the office/home Wi-Fi** of the same network, even when the
+  address ranges differ (e.g. PC `192.168.1.x`, iPhone `192.168.2.x`) as long as the router connects them.
+- iPhone plugged in by USB cable with Personal Hotspot on (step 7).
+
+How to check the wired-PC + Wi-Fi-phone case: ask the user for the iPhone's IP
+(Settings → Wi-Fi → ⓘ → IP Address), then from the PC run `ping <iphone-ip>` and
+`tracert -d -h 3 <iphone-ip>`. A reply (usually via the office router) means it can work.
+No reply = the Wi-Fi is a separate network (guest Wi-Fi, a separate router, client isolation): use the
+USB cable (step 7) or put the PC's Wi-Fi on the same Wi-Fi as the phone.
 1. Open the **PhoneBridge** window on the PC. Point the iPhone **Camera** at the QR code and tap the link.
 2. First time only — install the certificate (Safari only allows the microphone on secure pages):
    - Tap **Download certificate → Allow → Close**.
@@ -94,7 +104,8 @@ mobile data for internet while plugged in.
 ## Troubleshooting
 | Symptom | Cause | Fix |
 |---|---|---|
-| Worked once, then "can't connect" | PC on two networks / IP changed | Re-scan the QR once (new build uses the fixed `.local` name + auto-failover). In the PC window pick the right **Network** under the QR. |
+| Worked once, then "can't connect" | PC on two networks / IP changed | Re-scan the QR once (the app has a fixed `.local` name + auto-failover). In the PC window pick the right **Network** under the QR. |
+| QR scan: page never opens, PC on LAN cable, phone on Wi-Fi | Different subnets: `.local` names don't cross routers, or the **Network** picker is pinned to an address the Wi-Fi can't reach | Set **Network** under the QR to **Automatic** (the QR then uses the PC's main routed IP, the one on the default gateway). Check with `ping <iphone-ip>`. If ping works but the page still doesn't open, the firewall (Windows "Public" profile / company antivirus) blocks ports 8780/8781: ask before adding an allow rule. |
 | Page loads but stays "Connecting…" | Firewall/antivirus blocks ports 8780/8781 | Allow PhoneBridge on Private networks; company antivirus may need IT. |
 | "This connection is not private" | Certificate not trusted | Redo step 5.2, especially Certificate Trust Settings. |
 | Mic meter flat | iPhone locked / page in background, or mic not allowed | Keep the PhoneBridge page open and the screen on; tap Turn on microphone again. |
@@ -112,5 +123,7 @@ VB-Cable: run its setup again as admin → Remove Driver.
 ## Safety rules for you (Claude)
 - Never print, upload or commit anything from `%LOCALAPPDATA%\PhoneBridge` (pairing token, CA private key, clips, logs).
 - Never put the pairing link/token in chat, issues, or URLs sent elsewhere.
+- Don't edit `%LOCALAPPDATA%\PhoneBridge\config.json` with Windows PowerShell 5 `Set-Content -Encoding utf8`
+  (it adds a BOM; older builds then reset the pairing key). Change settings in the app window instead.
 - Don't disable the firewall or antivirus; only add an allow rule with the user's OK.
 - Remind the user that the clipboard history may contain passwords; "Reset pairing" and "Clear" are in the app.
